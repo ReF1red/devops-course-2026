@@ -19,6 +19,11 @@
     group: root
     mode: "0644"
 
+- name: Remove obsolete bootstrap proxy
+  ansible.builtin.file:
+    path: /etc/apt/apt.conf.d/80-bootstrap-proxy
+    state: absent
+
 - name: Install base packages and remote module dependencies
   ansible.builtin.apt:
     name:
