@@ -192,3 +192,27 @@ docker compose ps
 
 Временные настройки прокси удалены после сборки. После перезагрузки контейнеры запускаются без туннеля. При повторной загрузке пакетов или образов сначала проверить доступ VM к сети.
 Снимок `05-docker-compose` — итоговая конфигурация ПР №7, приложение и база запущены.
+
+## 10. Ansible
+
+Проект находится в `ansible/`. Управляющий узел — Mac, управляемый — Ubuntu на `devops-vm`, адрес `10.37.129.101`.
+
+- `inventory/bootstrap.ini`: student по ключу, sudo с паролем только при первом запуске.
+- `inventory/prod.ini`: devops по ключу `~/.ssh/devops_vm`, SSH 22, sudo без запроса пароля.
+- `base`: пакеты, DNS по TCP и официальный Docker. Старый временный прокси apt удаляется.
+- `ssh`: пользователь, открытый ключ, sudo, SSH и UFW 22/80.
+- `nginx`: reverse proxy с порта 80 на `127.0.0.1:5000`.
+- `app`: загрузка образа, контейнер и `/health`.
+
+Образ: `ghcr.io/ref1red/devops-ci-app:c3642cb5d184137ab7a3d8ef6fceab8ef2c2dc83`.
+Версия задана в `group_vars/all.yml`. Порт контейнера 5000 опубликован только на loopback. Проверка с Mac: `curl --fail http://10.37.129.101/health`.
+
+```bash
+cd ansible
+ansible-galaxy collection install -r requirements.yml
+ansible-playbook -i inventory/bootstrap.ini site.yml --ask-become-pass
+ansible-playbook site.yml
+ansible-playbook verify.yml
+```
+
+Повторный запуск: `changed=0`. Drift восстанавливается через `site.yml`. При несуществующем теге загрузка падает до замены контейнера, прежний сервис остаётся доступен. `verify.yml` только проверяет состояние и не исправляет его.
